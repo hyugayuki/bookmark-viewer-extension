@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Bookmark Viewer",
+  "version": "1.0.0",
+  "description": "ブックマークをブラウザ全画面で見やすく表示するビューアー",
+  "permissions": ["bookmarks", "favicon"],
+  "action": {
+    "default_title": "ブックマークビューアーを開く"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>ブックマークビューアー</title>
+  <link rel="stylesheet" href="bookmarks.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header">フォルダ</div>
+      <div id="folder-tree" class="folder-tree"></div>
+    </aside>
+    <main class="main">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="ブックマークを検索…" autocomplete="off" />
+        <span id="current-title" class="current-title"></span>
+        <span id="item-count" class="item-count"></span>
+      </div>
+      <div id="list" class="list"></div>
+    </main>
+  </div>
+  <script src="bookmarks.js"></script>
+</body>
+</html>

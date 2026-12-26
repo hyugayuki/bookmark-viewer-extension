@@ -86,8 +86,44 @@ function urlRest(parsed) {
   }
 }
 
+// ダークモード向けの白い favicon（GitHub など）は白い台座では見えないため判別する。
+// 白地にロゴが載った favicon はロゴ部分の色で見分けられるので対象外。
+function isWhiteOnlyIcon(img) {
+  const size = 32;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, size, size);
+  const { data } = ctx.getImageData(0, 0, size, size);
+
+  let visible = 0;
+  let white = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const alpha = data[i + 3];
+    visible += alpha;
+    if (Math.min(data[i], data[i + 1], data[i + 2]) >= 220) white += alpha;
+  }
+  return visible > 0 && white / visible > 0.95;
+}
+
 function countDirectBookmarks(node) {
   return (node.children || []).filter((c) => c.url).length;
+}
+
+function subfoldersOf(node) {
+  return (node.children || []).filter((c) => !c.url);
+}
+
+function folderTitle(folder) {
+  return folder.title || "(無題のフォルダ)";
+}
+
+function countLabel(folderCount, bookmarkCount) {
+  const parts = [];
+  if (folderCount > 0) parts.push(`フォルダ ${folderCount} 個`);
+  if (bookmarkCount > 0) parts.push(`${bookmarkCount} 件`);
+  return parts.join("・");
 }
 
 function isExpandable(node) {
@@ -166,7 +202,7 @@ function onTreeKeydown(e) {
 }
 
 function buildFolderTree(node, container, path) {
-  const children = (node.children || []).filter((c) => !c.url);
+  const children = subfoldersOf(node);
   if (children.length === 0) return;
 
   for (const folder of children) {
@@ -174,7 +210,7 @@ function buildFolderTree(node, container, path) {
     row.className = "folder-row";
     row.dataset.folderId = folder.id;
 
-    const hasSubfolders = (folder.children || []).some((c) => !c.url);
+    const hasSubfolders = subfoldersOf(folder).length > 0;
 
     const twisty = document.createElement("span");
     twisty.className = "twisty" + (hasSubfolders ? " expandable expanded" : "");
@@ -186,7 +222,7 @@ function buildFolderTree(node, container, path) {
 
     const name = document.createElement("span");
     name.className = "folder-name";
-    name.textContent = folder.title || "(無題のフォルダ)";
+    name.textContent = folderTitle(folder);
     row.appendChild(name);
 
     const count = document.createElement("span");
@@ -215,14 +251,14 @@ function buildFolderTree(node, container, path) {
         setExpanded(wrapper, !isExpanded(wrapper));
         return;
       }
-      selectFolder(folder, [...path, folder.title].join(" / "));
+      selectFolder(folder, [...path, folderTitle(folder)].join(" / "));
     });
 
     wrapper.appendChild(row);
     wrapper.appendChild(childContainer);
     container.appendChild(wrapper);
 
-    buildFolderTree(folder, childContainer, [...path, folder.title]);
+    buildFolderTree(folder, childContainer, [...path, folderTitle(folder)]);
   }
 }
 
@@ -238,14 +274,63 @@ function selectFolder(folder, pathLabel) {
   searchEl.value = "";
   currentTitleEl.textContent = pathLabel;
   const bookmarks = (folder.children || []).filter((c) => c.url);
-  renderList(bookmarks.map((b) => ({ id: b.id, title: b.title, url: b.url })));
+  renderList(
+    bookmarks.map((b) => ({ id: b.id, title: b.title, url: b.url })),
+    false,
+    subfoldersOf(folder)
+  );
 }
 
-function renderList(items, showPath) {
-  listEl.innerHTML = "";
-  itemCountEl.textContent = items.length > 0 ? `${items.length} 件` : "";
+// 一覧側からフォルダを開く。サイドバーの行のクリックと同じ処理に委ねる
+function openFolder(folder) {
+  const row = [...folderTreeEl.querySelectorAll(".folder-row")].find(
+    (el) => el.dataset.folderId === String(folder.id)
+  );
+  let ancestor = row.parentElement.parentElement.closest(".folder-node");
+  while (ancestor) {
+    if (!isExpanded(ancestor)) setExpanded(ancestor, true);
+    ancestor = ancestor.parentElement.closest(".folder-node");
+  }
+  row.click();
+  row.scrollIntoView({ block: "nearest" });
+  listEl.scrollTop = 0;
+  // 押したボタンは再描画で消えるため、フォーカスを見出しへ移す
+  currentTitleEl.focus();
+}
 
-  if (items.length === 0) {
+function createFolderItem(folder) {
+  const row = document.createElement("button");
+  row.type = "button";
+  row.className = "bookmark-row";
+
+  const tile = document.createElement("span");
+  tile.className = "folder-tile";
+  const icon = document.createElement("span");
+  icon.className = "folder-icon";
+  tile.appendChild(icon);
+  row.appendChild(tile);
+
+  const info = document.createElement("span");
+  info.className = "info";
+  const title = document.createElement("span");
+  title.className = "title";
+  title.textContent = folderTitle(folder);
+  const detail = document.createElement("span");
+  detail.className = "url";
+  detail.textContent =
+    countLabel(subfoldersOf(folder).length, countDirectBookmarks(folder)) || "空のフォルダ";
+  info.append(title, detail);
+  row.appendChild(info);
+
+  row.addEventListener("click", () => openFolder(folder));
+  return row;
+}
+
+function renderList(items, showPath, folders = []) {
+  listEl.innerHTML = "";
+  itemCountEl.textContent = countLabel(folders.length, items.length);
+
+  if (items.length === 0 && folders.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.textContent = "ブックマークがありません";
@@ -255,6 +340,12 @@ function renderList(items, showPath) {
 
   const list = document.createElement("ul");
   list.className = "bookmark-list";
+
+  for (const folder of folders) {
+    const li = document.createElement("li");
+    li.appendChild(createFolderItem(folder));
+    list.appendChild(li);
+  }
 
   for (const item of items) {
     const li = document.createElement("li");
@@ -266,6 +357,9 @@ function renderList(items, showPath) {
     const favicon = document.createElement("img");
     favicon.className = "favicon";
     favicon.alt = "";
+    favicon.addEventListener("load", () => {
+      favicon.classList.toggle("on-dark", isWhiteOnlyIcon(favicon));
+    });
     favicon.src = faviconUrl(item.url);
     row.appendChild(favicon);
 
@@ -318,7 +412,7 @@ function flattenBookmarks(node, path, out) {
     if (child.url) {
       out.push({ id: child.id, title: child.title, url: child.url, path: path.join(" / ") });
     } else {
-      flattenBookmarks(child, [...path, child.title], out);
+      flattenBookmarks(child, [...path, folderTitle(child)], out);
     }
   }
 }
@@ -368,6 +462,6 @@ chrome.bookmarks.getTree((tree) => {
 
   const firstFolder = (root.children || []).find((c) => !c.url);
   if (firstFolder) {
-    selectFolder(firstFolder, firstFolder.title);
+    selectFolder(firstFolder, folderTitle(firstFolder));
   }
 });

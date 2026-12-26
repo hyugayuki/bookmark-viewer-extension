@@ -243,10 +243,15 @@ body {
   margin: 0;
   font-size: 22px;
   font-weight: 400;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.current-title:focus {
+  outline: none;
 }
 
 .item-count {
@@ -309,6 +314,31 @@ body {
   outline-offset: -2px;
 }
 
+button.bookmark-row {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.bookmark-row .folder-tile {
+  --icon: var(--icon-folder);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.bookmark-row .folder-icon {
+  width: 24px;
+  height: 24px;
+}
+
 /* 暗い favicon も見えるよう、常に明るい台座に載せる */
 .bookmark-row .favicon {
   width: 40px;
@@ -317,6 +347,10 @@ body {
   flex-shrink: 0;
   border-radius: 12px;
   background: #fff;
+}
+
+.bookmark-row .favicon.on-dark {
+  background: #49454f;
 }
 
 .bookmark-row .info {

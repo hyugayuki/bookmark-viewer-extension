@@ -1,26 +1,33 @@
+/* 配色・形状は Material Design 3 (https://m3.material.io/) の baseline scheme に準拠 */
 :root {
+  color-scheme: light dark;
+
   --primary: #6750a4;
-  --primary-container: #eaddff;
-  --on-primary-container: #21005d;
+  --secondary-container: #e8def8;
+  --on-secondary-container: #4a4458;
   --surface: #fef7ff;
-  --surface-variant: #f3edf7;
-  --outline: #e6e0e9;
+  --surface-container-low: #f7f2fa;
+  --surface-container: #f3edf7;
+  --surface-container-high: #ece6f0;
   --on-surface: #1d1b20;
   --on-surface-variant: #49454f;
-  --hover: #ece6f0;
+
+  --icon-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z'/%3E%3C/svg%3E");
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z'/%3E%3C/svg%3E");
+  --icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --primary: #d0bcff;
-    --primary-container: #4f378b;
-    --on-primary-container: #eaddff;
+    --secondary-container: #4a4458;
+    --on-secondary-container: #e8def8;
     --surface: #141218;
-    --surface-variant: #1d1b20;
-    --outline: #2b2930;
+    --surface-container-low: #1d1b20;
+    --surface-container: #211f26;
+    --surface-container-high: #2b2930;
     --on-surface: #e6e0e9;
     --on-surface-variant: #cac4d0;
-    --hover: #262329;
   }
 }
 
@@ -34,7 +41,7 @@ html, body {
 }
 
 body {
-  font-family: "Segoe UI", "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-family: Roboto, "Segoe UI", "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
   background: var(--surface);
   color: var(--on-surface);
 }
@@ -45,63 +52,100 @@ body {
   overflow: hidden;
 }
 
-.sidebar {
-  width: 300px;
-  min-width: 220px;
-  max-width: 420px;
+/* アイコンは文字色に追従させるため mask で描画する */
+.folder-icon,
+.search-icon,
+.twisty.expandable::before {
+  display: block;
   flex-shrink: 0;
-  background: var(--surface-variant);
-  border-right: 1px solid var(--outline);
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- フォルダ（navigation） --- */
+
+.sidebar {
+  width: 320px;
+  flex-shrink: 0;
+  background: var(--surface-container-low);
+  border-radius: 0 16px 16px 0;
   overflow-y: auto;
-  padding: 8px 0;
+  padding: 12px;
 }
 
 .sidebar-header {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--on-surface-variant);
-  padding: 12px 20px 8px;
-  text-transform: uppercase;
-}
-
-.folder-tree {
-  padding: 0 8px 24px;
+  margin: 0;
+  padding: 16px;
 }
 
 .folder-node {
   user-select: none;
 }
 
+/* フォーカスは子フォルダも含む node が持つため、リングは自身の行だけに出す */
+.folder-node:focus {
+  outline: none;
+}
+
+.folder-node:focus-visible > .folder-row {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
 .folder-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 8px;
   border-radius: 20px;
   cursor: pointer;
   font-size: 14px;
-  color: var(--on-surface);
+  font-weight: 500;
+  color: var(--on-surface-variant);
   white-space: nowrap;
+  transition: background-color 0.15s ease;
 }
 
 .folder-row:hover {
-  background: var(--hover);
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .folder-row.active {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  font-weight: 600;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-weight: 700;
 }
 
 .folder-row .twisty {
-  width: 16px;
-  text-align: center;
-  color: var(--on-surface-variant);
-  font-size: 10px;
-  transition: transform 0.15s ease;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+.folder-row .twisty.expandable::before {
+  --icon: var(--icon-chevron);
+  content: "";
+  width: 24px;
+  height: 24px;
+}
+
+.folder-row .twisty.expandable:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .folder-row .twisty.expanded {
@@ -109,8 +153,9 @@ body {
 }
 
 .folder-row .folder-icon {
-  flex-shrink: 0;
-  font-size: 15px;
+  --icon: var(--icon-folder);
+  width: 20px;
+  height: 20px;
 }
 
 .folder-row .folder-name {
@@ -120,18 +165,19 @@ body {
 
 .folder-row .folder-count {
   margin-left: auto;
-  font-size: 11px;
-  color: var(--on-surface-variant);
+  font-size: 12px;
   flex-shrink: 0;
 }
 
 .folder-children {
-  padding-left: 18px;
+  padding-left: 16px;
 }
 
 .folder-children.collapsed {
   display: none;
 }
+
+/* --- 検索バー --- */
 
 .main {
   flex: 1;
@@ -143,68 +189,168 @@ body {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 28px;
-  border-bottom: 1px solid var(--outline);
+  gap: 24px;
+  padding: 16px 24px;
   flex-shrink: 0;
 }
 
-#search {
-  flex: 0 1 420px;
-  padding: 10px 16px;
-  border-radius: 24px;
-  border: 1px solid var(--outline);
-  background: var(--surface-variant);
-  color: var(--on-surface);
-  font-size: 14px;
-  outline: none;
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 0 1 480px;
+  min-width: 240px;
+  height: 56px;
+  padding: 0 24px 0 16px;
+  border-radius: 28px;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  cursor: text;
 }
 
-#search:focus {
-  border-color: var(--primary);
+.search-bar:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, var(--surface-container-high));
+}
+
+.search-bar:focus-within {
+  outline: 2px solid var(--primary);
+}
+
+.search-icon {
+  --icon: var(--icon-search);
+  width: 24px;
+  height: 24px;
+}
+
+#search {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 16px;
+}
+
+#search::placeholder {
+  color: var(--on-surface-variant);
+  opacity: 1;
 }
 
 .current-title {
-  font-size: 18px;
-  font-weight: 600;
-  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.current-title:focus {
+  outline: none;
+}
+
 .item-count {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--on-surface-variant);
   flex-shrink: 0;
 }
 
+/* --- ブックマーク一覧（segmented list） --- */
+
 .list {
   flex: 1;
   overflow-y: auto;
-  padding: 4px 20px 40px;
+  padding: 4px 24px 40px;
+}
+
+.bookmark-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .bookmark-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 16px;
-  border-radius: 12px;
-  cursor: pointer;
+  gap: 16px;
+  min-height: 72px;
+  padding: 8px 24px 8px 16px;
+  border-radius: 4px;
+  background: var(--surface-container);
   text-decoration: none;
   color: inherit;
+  transition: background-color 0.15s ease;
+}
+
+.bookmark-list > li + li {
+  margin-top: 2px;
+}
+
+.bookmark-list > li:first-child > .bookmark-row {
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+
+.bookmark-list > li:last-child > .bookmark-row {
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
 }
 
 .bookmark-row:hover {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--on-surface) 8%, var(--surface-container));
 }
 
-.bookmark-row .favicon {
-  width: 20px;
-  height: 20px;
+.bookmark-row:active {
+  background: color-mix(in srgb, var(--on-surface) 12%, var(--surface-container));
+}
+
+.bookmark-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+button.bookmark-row {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.bookmark-row .folder-tile {
+  --icon: var(--icon-folder);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: 12px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.bookmark-row .folder-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* 暗い favicon も見えるよう、常に明るい台座に載せる */
+.bookmark-row .favicon {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.bookmark-row .favicon.on-dark {
+  background: #49454f;
 }
 
 .bookmark-row .info {
@@ -216,22 +362,29 @@ body {
 }
 
 .bookmark-row .title {
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .bookmark-row .url {
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--on-surface-variant);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.bookmark-row .url-host {
+  color: var(--primary);
+}
+
 .bookmark-row .path {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--on-surface-variant);
   flex-shrink: 0;
   max-width: 220px;
@@ -245,4 +398,29 @@ body {
   text-align: center;
   color: var(--on-surface-variant);
   font-size: 14px;
+}
+
+/* ハイコントラスト表示では背景色が無効になるため、システム色で描き直す */
+@media (forced-colors: active) {
+  .folder-icon,
+  .search-icon,
+  .twisty.expandable::before {
+    background: CanvasText;
+  }
+
+  /* 台座の白を残し、暗い favicon が背景に埋もれるのを防ぐ */
+  .bookmark-row .favicon {
+    forced-color-adjust: none;
+  }
+
+  .search-bar,
+  .folder-row.active {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

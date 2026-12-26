@@ -2,22 +2,27 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
   <title>ブックマークビューアー</title>
   <link rel="stylesheet" href="bookmarks.css" />
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar">
-      <div class="sidebar-header">フォルダ</div>
-      <div id="folder-tree" class="folder-tree"></div>
-    </aside>
+    <nav class="sidebar" aria-labelledby="sidebar-header">
+      <h2 id="sidebar-header" class="sidebar-header">フォルダ</h2>
+      <div id="folder-tree" class="folder-tree" role="tree" aria-labelledby="sidebar-header"></div>
+    </nav>
     <main class="main">
       <div class="toolbar">
-        <input id="search" type="search" placeholder="ブックマークを検索…" autocomplete="off" />
-        <span id="current-title" class="current-title"></span>
+        <label class="search-bar">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="ブックマークを検索" aria-label="ブックマークを検索" autocomplete="off" />
+        </label>
+        <h1 id="current-title" class="current-title" tabindex="-1"></h1>
         <span id="item-count" class="item-count"></span>
       </div>
       <div id="list" class="list"></div>
+      <div id="search-status" class="visually-hidden" role="status"></div>
     </main>
   </div>
   <script src="bookmarks.js"></script>
